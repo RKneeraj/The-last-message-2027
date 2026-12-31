@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Happy New Year 2027</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#03040f;color:#fff;font-family:system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+button{font:600 16px system-ui,sans-serif;border:0;border-radius:30px;padding:13px 24px;background:#f0c46c;color:#1b1204;cursor:pointer}
+#start{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap}
+#title{position:fixed;top:12%;width:100%;text-align:center;font-size:clamp(24px,7.5vw,48px);font-weight:700;text-shadow:0 2px 14px #000;opacity:0;transition:opacity 1s}
+#title span{display:block;color:#ffd98a;font-size:1.3em}
+#bar{position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));width:100%;display:none;justify-content:center;gap:10px}
+#box{position:fixed;inset:0;display:none;place-items:center;background:#000b;padding:24px}
+#box div{display:flex;flex-direction:column;box-sizing:border-box;width:100%;max-width:380px;max-height:80vh;max-height:80dvh;background:#14112a;border:1px solid #f0c46c;border-radius:18px;padding:20px;text-align:center}
+#text{white-space:pre-line;line-height:1.7;font-size:17px;margin:0 0 14px;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;overflow-wrap:anywhere}
+#close{flex:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<button id="start">Ise kholo 🎁</button>
+<div id="title">Happy New Year<span>Chashmish</span></div>
+<div id="bar"><button id="open">Ek message hai 💌</button><button id="again">Dobara</button></div>
+<div id="box"><div><p id="text"></p><button id="close">Band karo</button></div></div>
+
+<script>
+// ===== YAHAN APNA MESSAGE LIKHO (backticks ke andar) =====
+const MESSAGE = `🌻
+
+हर सूरजमुखी की किस्मत में सूरज का साथ नहीं होता,
+हर खूबसूरत एहसास का कोई अंजाम नहीं होता।
+
+कुछ फूल दूर रहकर भी रोशनी से मोहब्बत करते हैं,
+कुछ लोग बिना कुछ कहे भी दिल में रहा करते हैं।
+
+मैंने भी एक फूल को खिलते हुए देखने की दुआ की थी,
+बिना उसे तोड़े, बिना उसे पाने की ख्वाहिश किए।
+
+अब शायद मेरी राहें किसी और दिशा में मुड़ जाएँ,
+मगर दुआ है कि तुम्हारे हिस्से में हमेशा धूप आए।
+
+क्योंकि कुछ मोहब्बतें पाने के लिए नहीं होतीं,
+बस किसी की ज़िंदगी खूबसूरत देखने के लिए होती हैं। 🌻
+
+आज बस इतना कहना है कि अब मैं अपनी तरफ़ से इस एहसास को यहीं विराम दे रहा हूँ।
+
+एक बात और कहना चाहता हूँ…
+
+तुम बहुत खूबसूरत हो, सिर्फ़ चेहरे से नहीं, बल्कि अपनी मुस्कान और अपने अंदाज़ से भी। ज़िंदगी में तुम्हें चाहने वाले और तुम्हें पाने की ख्वाहिश रखने वाले बहुत से लोग मिलेंगे। तुम्हारे सामने कई रिश्तों के प्रस्ताव आएँगे, लेकिन मेरी बस इतनी-सी दुआ और एक छोटी-सी सलाह है कि कभी किसी ऐसे इंसान को मत चुनना जो तुम्हारी क़द्र न करे।
+
+ऐसे इंसान को चुनना जो तुम्हारी मुस्कान की वजह बने, तुम्हारे सपनों का सम्मान करे, तुम्हें समझे और तुम्हारे साथ-साथ तुम्हारी इज़्ज़त भी करे।
+
+क्योंकि खूबसूरत ज़िंदगी सिर्फ़ खूबसूरत इंसान के साथ नहीं, बल्कि सही इंसान के साथ बनती है।
+
+तुम हमेशा किसी ऐसे शख़्स के साथ रहना जिसके साथ तुम्हें कभी अपनी अहमियत समझानी न पड़े।
+
+अपना ख्याल रखना, हमेशा खुश रहना। ❤️`;
+// =========================================================
+
+const $=id=>document.getElementById(id), c=$('c'), x=c.getContext('2d');
+const wishes=['Happy New Year','नया साल मुबारक','Feliz Año Nuevo','Bonne année','明けましておめでとう','Frohes neues Jahr','سنة جديدة سعيدة','С Новым годом','새해 복 많이 받으세요','新年快乐','Buon anno','Feliz Ano Novo'];
+const R=(a,b)=>a+Math.random()*(b-a);
+const city=document.createElement('canvas'),mir=document.createElement('canvas'),mx=mir.getContext('2d',{alpha:false});
+let last=0;
+let W,H,HZ,dots=[],sparks=[],ball=[],t0=null,next=0,boomed=false,audio;
+
+function size(){
+  const d=Math.min(devicePixelRatio||1,1.5);
+  W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);
+  // nadi kinare ka sheher: do layers, choti aur ghani buildings
+  HZ=Math.round(H*.74);city.width=c.width;city.height=c.height;
+  const k=city.getContext('2d');k.setTransform(d,0,0,d,0,0);
+  for(const [body,lo,hi,lit] of [['#1b1836',.035,.11,.22],['#0d0b1f',.012,.065,.34]]){
+    for(let i=0;i<W;){const w=R(5,14)|0,h=R(lo,hi)*H*(Math.random()<.06?1.35:1);
+      k.fillStyle=body;k.fillRect(i,HZ-h,w,h);
+      if(Math.random()<.12)k.fillRect(i+w/2,HZ-h-8,1,8);
+      for(let a=1;a<w-1;a+=3)for(let b=3;b<h-2;b+=4)if(Math.random()<lit){
+        k.fillStyle=['#ffd58a','#ffb46b','#fff1cf','#9fc4ff'][Math.random()*4|0];k.fillRect(i+a,HZ-h+b,1.4,1.6);}
+      i+=w+1;}
+  }
+  k.fillStyle='#ffcf85';k.fillRect(0,HZ-1.5,W,1.5);
+  // 2027 ke golden dots
+  const o=document.createElement('canvas');o.width=W;o.height=H;
+  const g=o.getContext('2d'),f=Math.min(W*.34,220);
+  g.font=`800 ${f}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText('2027',W/2,H*.47);
+  const p=g.getImageData(0,0,W,H).data;dots=[];
+  for(let y=0;y<H;y+=4)for(let i=0;i<W;i+=4)if(p[(y*W+i)*4+3]>128)dots.push({tx:i,ty:y,x:R(0,W),y:R(0,H)});
+  ball=Array.from({length:240},(_,i)=>({w:wishes[i%wishes.length],sx:R(0,W),sy:R(0,H*.7),a:R(0,7),r:Math.sqrt(Math.random())}));
+}
+
+function sound(){
+  if(!audio)return;
+  const n=audio.sampleRate*.8,b=audio.createBuffer(1,n,audio.sampleRate),d=b.getChannelData(0);
+  for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const s=audio.createBufferSource(),f=audio.createBiquadFilter();
+  f.type='lowpass';f.frequency.value=700;s.buffer=b;s.connect(f).connect(audio.destination);s.start();
+}
+
+function burst(px,py,n=65){
+  const col=['#ffd27a','#ff5a6e','#ffffff','#ff8fc7'][Math.random()*4|0];
+  for(let i=0;i<n;i++){const a=R(0,6.283),v=R(.5,5);sparks.push({x:px,y:py,vx:Math.cos(a)*v,vy:Math.sin(a)*v,l:1,col});}
+  sound();
+}
+
+function glow(text,px,py,s,al){
+  x.globalAlpha=al;x.font=`600 ${s}px Georgia,serif`;x.textAlign='center';
+  x.fillStyle='#fff';x.shadowColor='#ffd98a';x.shadowBlur=s>10?12:0;x.fillText(text,px,py);x.shadowBlur=0;x.globalAlpha=1;
+}
+
+function frame(now){
+  requestAnimationFrame(frame);
+  const q=Math.min((now-last)/16.7||1,3);last=now;
+  x.fillStyle='rgba(3,4,15,.28)';x.fillRect(0,0,W,H);
+  if(t0===null)return;
+  const t=(now-t0)/1000;
+
+  if(t<6){ // typing wishes
+    const step=.55,n=Math.min(t/step|0,wishes.length-1),part=Math.min((t%step)/(step*.7),1);
+    for(let i=Math.max(0,n-5);i<=n;i++){
+      const s=Array.from(wishes[i]);
+      glow(i<n?wishes[i]:s.slice(0,s.length*part|0).join('')+'|',W/2,H*.5-(n-i)*46,Math.min(W*.065,30),1-(n-i)*.15);
+    }
+  }else if(t<9){ // wishes ka gola
+    const k=Math.min((t-6)/1.4,1),e=1-(1-k)**3,rad=Math.min(W,H)*.34*(t>8?Math.max(.05,9-t):1);
+    for(const b of ball)glow(b.w,b.sx+(W/2+Math.cos(b.a)*b.r*rad-b.sx)*e,b.sy+(H*.4+Math.sin(b.a)*b.r*rad-b.sy)*e,8,.8);
+  }else{
+    if(!boomed){boomed=true;next=t+.4;x.fillStyle='#fff';x.fillRect(0,0,W,H);for(let i=0;i<4;i++)burst(W/2,H*.4,80);}
+    if(t>next){burst(R(W*.1,W*.9),R(H*.1,H*.55));next=t+(t<13?.55:1.1);}
+  }
+
+  x.globalCompositeOperation='lighter';
+  sparks=sparks.filter(s=>s.l>0);
+  for(const s of sparks){
+    const f=.97**q;s.x+=s.vx*q;s.y+=s.vy*q;s.vx*=f;s.vy=s.vy*f+.04*q;s.l-=.012*q;
+    x.globalAlpha=Math.max(s.l,0);x.fillStyle=s.col;x.fillRect(s.x,s.y,2.6,2.6);
+  }
+  x.globalAlpha=1;x.globalCompositeOperation='source-over';
+
+  if(t>12){
+    x.fillStyle='#ffd27a';
+    for(const d of dots){d.x+=(d.tx-d.x)*.06;d.y+=(d.ty-d.y)*.06;x.fillRect(d.x,d.y,3,3);}
+    $('title').style.opacity=1;
+  }
+  if(t>14.5)$('bar').style.display='flex';
+  if(t>6){x.globalAlpha=Math.min(t-6,1);x.drawImage(city,0,0,W,H);x.globalAlpha=1;}
+  water(t);
+}
+
+// pani: upar ka nazara ulta, halki lehron ke saath
+function water(t){
+  const d=c.width/W,depth=H-HZ;
+  if(mir.width!==(W/2|0)||mir.height!==(HZ/2|0)){mir.width=W/2;mir.height=HZ/2;}
+  mx.drawImage(c,0,0,c.width,HZ*d,0,0,mir.width,mir.height);
+  x.fillStyle='#050a1c';x.fillRect(0,HZ,W,depth);
+  for(let y=0;y<depth;y+=3){
+    const src=HZ-y*1.7-2;if(src<0)break;
+    const shift=Math.sin(y*.45-t*2.6)*(.6+y*.045)+Math.sin(y*.13+t*1.4)*2;
+    x.globalAlpha=.7*(1-y/depth)+.08;
+    x.drawImage(mir,0,src/2,mir.width,1.5,shift,HZ+y,W,3);
+  }
+  x.globalAlpha=.12;x.fillStyle='#9fc4ff';
+  for(let i=0;i<26;i++){const y=HZ+(i*37%100)/100*depth;x.fillRect((i*97+t*(6+i%5))%(W+60)-30,y,14+i%4*7,1);}
+  x.globalAlpha=1;
+}
+
+function play(){
+  t0=performance.now();boomed=false;sparks=[];size();
+  $('start').style.display=$('bar').style.display='none';$('title').style.opacity=0;
+}
+$('start').onclick=()=>{const A=window.AudioContext||window.webkitAudioContext;if(A){audio=new A();audio.resume();}play();};
+$('again').onclick=play;
+$('open').onclick=()=>{$('text').textContent=MESSAGE;$('box').style.display='grid';$('text').scrollTop=0;};
+$('close').onclick=()=>$('box').style.display='none';
+addEventListener('resize',()=>{if(innerWidth!==W||Math.abs(innerHeight-H)>120)size();});
+size();requestAnimationFrame(frame);
+</script>
+</body>
+</html>
